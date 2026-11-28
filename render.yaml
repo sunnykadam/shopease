@@ -1,0 +1,26 @@
+# Render Blueprint: one web service runs the whole store (API + React app).
+# Render dashboard → New → Blueprint → pick this repo. It asks for DATABASE_URL;
+# everything else is set here. Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: shopease
+    runtime: node
+    # Same region as the Neon database (AWS us-east-2, Ohio) to keep queries fast.
+    region: ohio
+    # Free instances sleep after ~15 min idle; the next visit takes ~1 min to wake.
+    # Change to `starter` for an always-on instance.
+    plan: free
+    # --include=dev: Vite is a devDependency and is needed to build the frontend.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false # entered in the dashboard, never committed
+      - key: BETTER_AUTH_SECRET
+        generateValue: true # Render generates a random secret once
+      # BETTER_AUTH_URL is optional on Render: the app falls back to RENDER_EXTERNAL_URL.
+      # Set it if you add a custom domain, e.g. https://shop.example.com
